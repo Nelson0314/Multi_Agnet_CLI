@@ -210,23 +210,15 @@ function modal(html, onMount) {
   });
 }
 
-// browse：輸入框旁加「瀏覽…」，用原生資料夾對話框選完直接回傳
-function promptModal(title, { value = '', placeholder = '', hint = '', browse = false } = {}) {
+function promptModal(title, { value = '', placeholder = '', hint = '' } = {}) {
   return modal(
-    `<h3>${esc(title)}</h3><div class="field${browse ? ' row' : ''}"><input id="mInput" value="${esc(value)}" placeholder="${esc(placeholder)}" spellcheck="false" />${
-      browse ? `<button id="mBrowse">${esc(t('pick.browse'))}</button>` : ''
-    }</div>
+    `<h3>${esc(title)}</h3><div class="field"><input id="mInput" value="${esc(value)}" placeholder="${esc(placeholder)}" /></div>
      ${hint ? `<div class="hint">${esc(hint)}</div>` : ''}
      <div class="actions"><button id="mCancel">${t('modal.cancel')}</button><button id="mOk" class="primary">${t('modal.ok')}</button></div>`,
     (card, close) => {
       const input = $('#mInput', card);
       input.focus();
       input.select();
-      if (browse)
-        $('#mBrowse', card).onclick = async () => {
-          const dir = await api.pickProject(input.value.trim() || undefined);
-          if (dir) close(dir);
-        };
       $('#mCancel', card).onclick = () => close(null);
       $('#mOk', card).onclick = () => close(input.value.trim());
       input.onkeydown = (e) => {
@@ -1246,32 +1238,10 @@ async function newSession(kind) {
   spawnPane({ kind, name: name || null });
 }
 
-// 貼上的路徑常帶引號（檔案總管「複製路徑」），去掉
+// 左上角的專案按鈕：直接開原生資料夾對話框，從目前的專案資料夾開始；取消就什麼都不變
 async function pickProject() {
-  const dir = await promptModal(t('pick.title'), { value: S.cwd || '', placeholder: t('pick.placeholder'), browse: true });
-  if (dir) openProject(dir.replace(/^"(.*)"$/, '$1'));
-}
-
-async function showProjectMenu(anchor) {
-  const projects = await api.listProjects();
-  const items = projects.slice(0, 15).map((p) => ({
-    active: p.cwd === S.cwd,
-    html: `<div><div>${esc(basename(p.cwd))}</div><div class="sub">${esc(p.cwd)}${p.sessionCount ? ` · ${esc(t('project.sessions', { n: p.sessionCount }))}` : ''}</div></div>`,
-    onClick: () => openProject(p.cwd),
-  }));
-  items.push('-', { label: t('project.other'), onClick: pickProject });
-  showPopover(anchor, items);
-}
-
-async function renderRecent() {
-  const projects = await api.listProjects();
-  $('#recentList').innerHTML = '';
-  for (const p of projects.slice(0, 8)) {
-    const li = document.createElement('li');
-    li.innerHTML = `<span class="r-name">${esc(basename(p.cwd))}</span><span class="sub">${esc(p.cwd)}</span>`;
-    li.onclick = () => openProject(p.cwd);
-    $('#recentList').appendChild(li);
-  }
+  const dir = await api.pickProject(S.cwd || undefined);
+  if (dir) openProject(dir);
 }
 
 // ---------------------------------------------------------------- accounts
@@ -1658,10 +1628,7 @@ async function boot() {
   applyTheme();
   applyLang();
 
-  $('#projectBtn').onclick = (e) => {
-    e.stopPropagation();
-    showProjectMenu(e.currentTarget);
-  };
+  $('#projectBtn').onclick = pickProject;
   for (const tool of TOOLS) {
     $(`#${tool}AccountBtn`).onclick = (e) => {
       e.stopPropagation();
@@ -1715,7 +1682,6 @@ async function boot() {
   });
   window.addEventListener('focus', refreshSessions);
 
-  renderRecent();
   if (init.lastProject) await openProject(init.lastProject);
   else layoutGrid({ el: document.createElement('div'), panes: [] });
 

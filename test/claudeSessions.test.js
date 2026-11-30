@@ -56,7 +56,6 @@ test('findProjectDir 在編碼不符時用 jsonl 內的 cwd 比對', () => {
   const root = path.join(tmpdir(), 'projects');
   writeJsonl(path.join(root, 'weird-name', 'x.jsonl'), [user('hi', { cwd: '/a/b' })]);
   assert.strictEqual(cs.findProjectDir(root, '/a/b'), path.join(root, 'weird-name'));
-  assert.strictEqual(cs.listProjects(root)[0].cwd, '/a/b');
 });
 
 test('getContext：compact 之後歸零', () => {

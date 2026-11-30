@@ -378,23 +378,14 @@ function registerIpc() {
     accounts: accountsSnapshot(),
     settings: store.data.settings,
     lastProject: store.data.lastProject,
-    recentProjects: store.data.recentProjects,
   }));
-
-  ipcMain.handle('projects:list', () => {
-    const active = store.profile(store.data.activeProfile);
-    const found = claudeSessions.listProjects(claudeRoot(active));
-    const seen = new Set(found.map((p) => p.cwd));
-    const extra = store.data.recentProjects.filter((c) => !seen.has(c)).map((cwd) => ({ cwd, sessionCount: 0, lastActive: 0 }));
-    return [...found, ...extra].filter((p) => fs.existsSync(p.cwd));
-  });
 
   ipcMain.handle('projects:pick', async (_e, defaultPath) => {
     const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], defaultPath: defaultPath || undefined });
     return r.canceled ? null : r.filePaths[0];
   });
 
-  // 路徑可能是手動輸入或貼上的，只接受存在的資料夾（絕對路徑）
+  // 只接受存在的資料夾（絕對路徑）：上次的專案可能已被刪除或搬走
   ipcMain.handle('projects:open', (_e, input) => {
     const cwd = path.isAbsolute(String(input)) ? path.resolve(input) : null;
     if (!cwd || !fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) throw new Error('E_NOT_DIR');

@@ -470,27 +470,6 @@ body.resizing-h .term {
   max-width: 460px;
   line-height: 1.6;
 }
-.recent-list {
-  list-style: none;
-  padding: 0;
-  margin-top: 16px;
-  width: min(520px, 100%);
-}
-.recent-list li {
-  display: flex;
-  gap: 12px;
-  align-items: baseline;
-  padding: 8px 12px;
-  border-radius: var(--radius);
-  cursor: pointer;
-  text-align: left;
-}
-.recent-list li:hover {
-  background: var(--panel-2);
-}
-.recent-list .r-name {
-  color: var(--text);
-}
 
 /* ---------- panes ---------- */
 .pane {
@@ -787,12 +766,6 @@ input[type='checkbox'] {
   flex-direction: row;
   align-items: flex-start;
   line-height: 1.5;
-}
-.modal-card .field.row {
-  flex-direction: row;
-}
-.modal-card .field.row input {
-  flex: 1;
 }
 .modal-card .hint {
   color: var(--muted);

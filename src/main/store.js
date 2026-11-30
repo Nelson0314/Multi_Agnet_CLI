@@ -12,7 +12,6 @@ const DEFAULTS = {
   codexProfiles: [defaultCodexProfile()],
   codexLimits: {}, // codex profile id -> 最後一次看到的額度（共用 session 歷史時無法從檔案分辨是哪個帳號）
   lastProject: null,
-  recentProjects: [],
   // projects[cwd] = { panes: [{kind, sessionId, profileId, codexProfileId?}], names: {sessionId: name} }
   // profileId 指的是該窗格工具的帳號：Claude 窗格是 Claude 帳號，Codex 窗格是 Codex 帳號
   projects: {},
@@ -90,7 +89,6 @@ class Store {
 
   touchProject(cwd) {
     this.data.lastProject = cwd;
-    this.data.recentProjects = [cwd, ...this.data.recentProjects.filter((p) => p !== cwd)].slice(0, 20);
     this.project(cwd);
     this.save();
   }

@@ -125,24 +125,6 @@ function findProjectDir(root, cwd) {
   return null;
 }
 
-function listProjects(root = projectsRoot()) {
-  if (!fs.existsSync(root)) return [];
-  const out = [];
-  for (const name of fs.readdirSync(root)) {
-    const dir = path.join(root, name);
-    try {
-      if (!fs.statSync(dir).isDirectory()) continue;
-      const files = fs.readdirSync(dir).filter((f) => f.endsWith('.jsonl'));
-      if (!files.length) continue;
-      const cwd = cwdOfDir(dir);
-      if (!cwd) continue;
-      const lastActive = Math.max(...files.map((f) => fs.statSync(path.join(dir, f)).mtimeMs));
-      out.push({ cwd, sessionCount: files.length, lastActive });
-    } catch {}
-  }
-  return out.sort((a, b) => b.lastActive - a.lastActive);
-}
-
 function textOf(content) {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
@@ -307,7 +289,6 @@ module.exports = {
   findProjectDir,
   setKnownWindows,
   isInside,
-  listProjects,
   listSessions,
   sessionFile,
   getContext,

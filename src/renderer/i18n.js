@@ -76,11 +76,6 @@ const I18N = {
     'restore.done': 'Restored {n} sessions',
     'spawn.failed': 'Could not start {kind}: {msg}',
 
-    'project.other': 'Open another folder',
-    'pick.title': 'Open folder: type or paste a path, or browse',
-    'pick.placeholder': 'Full path of the project folder',
-    'pick.browse': 'Browse…',
-    'project.sessions': '{n} sessions',
 
     'modal.cancel': 'Cancel',
     'modal.ok': 'OK',
@@ -265,11 +260,6 @@ const I18N = {
     'restore.done': '已還原 {n} 個 session',
     'spawn.failed': '無法啟動 {kind}：{msg}',
 
-    'project.other': '開啟其他資料夾',
-    'pick.title': '開啟資料夾：輸入或貼上路徑，或按「瀏覽」',
-    'pick.placeholder': '專案資料夾的完整路徑',
-    'pick.browse': '瀏覽…',
-    'project.sessions': '{n} 個 session',
 
     'modal.cancel': '取消',
     'modal.ok': '確定',
