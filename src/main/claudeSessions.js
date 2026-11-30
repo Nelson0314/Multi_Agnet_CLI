@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { execFileSync } = require('child_process');
-const { readAll, readTail, readHead } = require('./jsonl');
+const { readTail, readHead } = require('./jsonl');
 
 const DEFAULT_WINDOW = 200_000;
 const LARGE_WINDOW = 1_000_000;
@@ -200,7 +200,6 @@ function summarize(entries) {
   let summary = null;
   let firstPrompt = null;
   let lastPrompt = null;
-  let userCount = 0;
   let lastTimestamp = null;
   let hasMessages = false;
   let command = null;
@@ -229,7 +228,6 @@ function summarize(entries) {
         const cmd = !command && t.match(/<command-name>\s*(\/?[^<\s]+)\s*<\/command-name>/);
         if (cmd) command = cmd[1].startsWith('/') ? cmd[1] : `/${cmd[1]}`;
         if (isRealPrompt(t)) {
-          userCount++;
           if (!firstPrompt) firstPrompt = t.trim();
           lastPrompt = t.trim();
         }
@@ -237,16 +235,18 @@ function summarize(entries) {
       }
     }
   }
-  return { customTitle, aiTitle, summary, firstPrompt, lastPrompt, userCount, lastTimestamp, hasMessages, command };
+  return { customTitle, aiTitle, summary, firstPrompt, lastPrompt, lastTimestamp, hasMessages, command };
 }
 
 const cache = new Map(); // file -> { mtimeMs, size, info }
 
+// 只讀檔頭與檔尾（transcript 可達數百 MB，整檔解析會卡住主程式）。Claude Code 會把
+// custom-title、ai-title、last-prompt 重新寫在檔尾，所以標題與最後一句都讀得到；小檔頭尾重疊無妨
 function readSession(file) {
   const st = fs.statSync(file);
   const hit = cache.get(file);
   if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit.info;
-  const entries = readAll(file);
+  const entries = [...readHead(file), ...readTail(file)];
   const s = summarize(entries);
   const info = {
     kind: 'claude',
@@ -258,7 +258,6 @@ function readSession(file) {
     customTitle: s.customTitle,
     firstPrompt: truncate(s.firstPrompt, 300),
     lastPrompt: truncate(s.lastPrompt, 300),
-    messageCount: s.userCount,
     mtime: st.mtimeMs,
     context: contextFromEntries(entries),
   };
@@ -298,27 +297,21 @@ function sessionFile(cwd, sessionId, root = projectsRoot()) {
   return path.join(dir, `${sessionId}.jsonl`);
 }
 
-// 即時輪詢用：只讀檔尾，找不到 usage 才整檔讀
 function getContext(cwd, sessionId, root = projectsRoot()) {
   const file = sessionFile(cwd, sessionId, root);
-  if (!fs.existsSync(file)) return null;
-  return contextFromEntries(readTail(file)) || contextFromEntries(readAll(file));
+  return fs.existsSync(file) ? readSession(file).context : null;
 }
 
 module.exports = {
-  defaultConfigDir,
-  projectsRoot,
   encodeProjectPath,
   findProjectDir,
   setKnownWindows,
-  relatedDirs,
   isInside,
   listProjects,
   listSessions,
   sessionFile,
   getContext,
   contextFromEntries,
-  summarize,
   textOf,
   isRealPrompt,
   truncate,

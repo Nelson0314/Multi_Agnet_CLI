@@ -158,6 +158,7 @@ test('環境變數過期時改讀 endpoint.json，並由呼叫端 CLI 推出是�
 test('endpointFile 對應 Electron 的 userData 位置', () => {
   const { endpointFile } = require('../src/bridge/mcp');
   assert.match(endpointFile({ APPDATA: 'C:\\Users\\u\\AppData\\Roaming' }, 'win32'), /Roaming[\\/]multi-agent-cli[\\/]bridge[\\/]endpoint\.json$/);
-  assert.match(endpointFile({}, 'darwin'), /Library\/Application Support\/multi-agent-cli\/bridge\/endpoint\.json$/);
-  assert.match(endpointFile({ XDG_CONFIG_HOME: '/x' }, 'linux'), /^\/x\/multi-agent-cli\/bridge\/endpoint\.json$/);
+  // 分隔符號跟著執行測試的平台（Windows 上是 \）
+  assert.match(endpointFile({}, 'darwin'), /Library[\\/]Application Support[\\/]multi-agent-cli[\\/]bridge[\\/]endpoint\.json$/);
+  assert.match(endpointFile({ XDG_CONFIG_HOME: '/x' }, 'linux'), /^[\\/]x[\\/]multi-agent-cli[\\/]bridge[\\/]endpoint\.json$/);
 });

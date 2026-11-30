@@ -77,6 +77,9 @@ const I18N = {
     'spawn.failed': 'Could not start {kind}: {msg}',
 
     'project.other': 'Open another folder',
+    'pick.title': 'Open folder: type or paste a path, or browse',
+    'pick.placeholder': 'Full path of the project folder',
+    'pick.browse': 'Browse…',
     'project.sessions': '{n} sessions',
 
     'modal.cancel': 'Cancel',
@@ -186,6 +189,7 @@ const I18N = {
     'err.E_MAX_PANES': 'At most {max} sessions can be open. Close one first.',
     'err.E_NO_TRANSCRIPT': 'The session transcript was not found.',
     'err.E_DEFAULT_PROFILE': 'The default account cannot be removed.',
+    'err.E_NOT_DIR': 'Not an existing folder (use a full path)',
   },
 
   'zh-Hant': {
@@ -262,6 +266,9 @@ const I18N = {
     'spawn.failed': '無法啟動 {kind}：{msg}',
 
     'project.other': '開啟其他資料夾',
+    'pick.title': '開啟資料夾：輸入或貼上路徑，或按「瀏覽」',
+    'pick.placeholder': '專案資料夾的完整路徑',
+    'pick.browse': '瀏覽…',
     'project.sessions': '{n} 個 session',
 
     'modal.cancel': '取消',
@@ -371,5 +378,6 @@ const I18N = {
     'err.E_MAX_PANES': '最多同時開 {max} 個 session，請先關閉一個。',
     'err.E_NO_TRANSCRIPT': '找不到這個 session 的紀錄檔。',
     'err.E_DEFAULT_PROFILE': '預設帳號不能移除。',
+    'err.E_NOT_DIR': '不是存在的資料夾（請用完整路徑）',
   },
 };

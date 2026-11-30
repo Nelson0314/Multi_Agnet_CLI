@@ -788,6 +788,12 @@ input[type='checkbox'] {
   align-items: flex-start;
   line-height: 1.5;
 }
+.modal-card .field.row {
+  flex-direction: row;
+}
+.modal-card .field.row input {
+  flex: 1;
+}
 .modal-card .hint {
   color: var(--muted);
   line-height: 1.5;

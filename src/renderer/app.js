@@ -210,15 +210,23 @@ function modal(html, onMount) {
   });
 }
 
-function promptModal(title, { value = '', placeholder = '', hint = '' } = {}) {
+// browse：輸入框旁加「瀏覽…」，用原生資料夾對話框選完直接回傳
+function promptModal(title, { value = '', placeholder = '', hint = '', browse = false } = {}) {
   return modal(
-    `<h3>${esc(title)}</h3><div class="field"><input id="mInput" value="${esc(value)}" placeholder="${esc(placeholder)}" /></div>
+    `<h3>${esc(title)}</h3><div class="field${browse ? ' row' : ''}"><input id="mInput" value="${esc(value)}" placeholder="${esc(placeholder)}" spellcheck="false" />${
+      browse ? `<button id="mBrowse">${esc(t('pick.browse'))}</button>` : ''
+    }</div>
      ${hint ? `<div class="hint">${esc(hint)}</div>` : ''}
      <div class="actions"><button id="mCancel">${t('modal.cancel')}</button><button id="mOk" class="primary">${t('modal.ok')}</button></div>`,
     (card, close) => {
       const input = $('#mInput', card);
       input.focus();
       input.select();
+      if (browse)
+        $('#mBrowse', card).onclick = async () => {
+          const dir = await api.pickProject(input.value.trim() || undefined);
+          if (dir) close(dir);
+        };
       $('#mCancel', card).onclick = () => close(null);
       $('#mOk', card).onclick = () => close(input.value.trim());
       input.onkeydown = (e) => {
@@ -362,7 +370,6 @@ function workspaceFor(cwd) {
 // 自適應版面：依工作區長寬比挑欄數，讓每格接近終端機舒適的比例（寬:高 ≈ 1.4）。
 // 最後一列若不滿，該列窗格自動加寬，所以不管開幾個都會填滿整個區域、不留空格。
 const TARGET_ASPECT = 1.4;
-const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
 function bestGrid(n, W, H) {
   let best = null;
@@ -1083,8 +1090,14 @@ function paneMenu(p) {
 }
 
 // ---------------------------------------------------------------- projects & sessions
-async function openProject(cwd, { restore = true } = {}) {
-  const info = await api.openProject(cwd);
+async function openProject(dir, { restore = true } = {}) {
+  let info;
+  try {
+    info = await api.openProject(dir);
+  } catch (e) {
+    return toast(`${errMsg(e)}: ${dir}`, 'bad');
+  }
+  const { cwd } = info;
   S.cwd = cwd;
   $('#projectName').textContent = basename(cwd);
   $('#projectBtn').title = cwd;
@@ -1152,7 +1165,9 @@ function renderSessionList() {
     const li = document.createElement('li');
     const open = openIds.has(s.id);
     li.className = open ? 'open' : '';
-    li.title = `${sessionTitle(s)}\n${t('unit.messages', { n: s.messageCount })}${s.context ? ` · context ${s.context.pct.toFixed(0)}%` : ''}\n\n${t('session.first')}: ${
+    // Claude 只讀 transcript 頭尾，沒有訊息數；Codex 有
+    const meta = [s.messageCount != null && t('unit.messages', { n: s.messageCount }), s.context && `context ${s.context.pct.toFixed(0)}%`].filter(Boolean).join(' · ');
+    li.title = `${sessionTitle(s)}\n${meta}\n\n${t('session.first')}: ${
       s.firstPrompt || ''
     }\n${t('session.last')}: ${s.lastPrompt || ''}\n\n${s.cwd && S.cwd && s.cwd !== S.cwd ? `${s.cwd}\n` : ''}${s.id}`;
     li.innerHTML = `
@@ -1231,9 +1246,10 @@ async function newSession(kind) {
   spawnPane({ kind, name: name || null });
 }
 
+// 貼上的路徑常帶引號（檔案總管「複製路徑」），去掉
 async function pickProject() {
-  const dir = await api.pickProject();
-  if (dir) openProject(dir);
+  const dir = await promptModal(t('pick.title'), { value: S.cwd || '', placeholder: t('pick.placeholder'), browse: true });
+  if (dir) openProject(dir.replace(/^"(.*)"$/, '$1'));
 }
 
 async function showProjectMenu(anchor) {

@@ -372,9 +372,7 @@ function topLevelString(text, key) {
 }
 
 module.exports = {
-  projectRoot,
   importsOf,
-  withImports,
   claudeContextForCodex,
   codexContextForClaude,
   claudeMcpServers,
@@ -382,5 +380,4 @@ module.exports = {
   tomlStr,
   tomlValue,
   topLevelString,
-  SAFE_NAME,
 };

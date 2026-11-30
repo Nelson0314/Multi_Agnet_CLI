@@ -48,4 +48,4 @@ function readHead(file, bytes = 64 * 1024) {
   }
 }
 
-module.exports = { parseLines, readAll, readTail, readHead };
+module.exports = { readAll, readTail, readHead };

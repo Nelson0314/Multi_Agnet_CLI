@@ -252,7 +252,6 @@ module.exports = {
   getSessionRateLimits,
   findNewSession,
   contextFromEntries,
-  rateLimitsFromEntries,
   userMessageText,
   agentMessageText,
   isRealPrompt,

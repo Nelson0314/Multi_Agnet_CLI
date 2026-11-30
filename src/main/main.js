@@ -389,12 +389,15 @@ function registerIpc() {
     return [...found, ...extra].filter((p) => fs.existsSync(p.cwd));
   });
 
-  ipcMain.handle('projects:pick', async () => {
-    const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
+  ipcMain.handle('projects:pick', async (_e, defaultPath) => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], defaultPath: defaultPath || undefined });
     return r.canceled ? null : r.filePaths[0];
   });
 
-  ipcMain.handle('projects:open', (_e, cwd) => {
+  // 路徑可能是手動輸入或貼上的，只接受存在的資料夾（絕對路徑）
+  ipcMain.handle('projects:open', (_e, input) => {
+    const cwd = path.isAbsolute(String(input)) ? path.resolve(input) : null;
+    if (!cwd || !fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) throw new Error('E_NOT_DIR');
     store.touchProject(cwd);
     const p = store.project(cwd);
     return { cwd, panes: p.panes, names: p.names, sizes: p.sizes || null };
@@ -636,7 +639,6 @@ app.whenReady().then(() => {
         : claudeSessions.sessionFile(pane.cwd, pane.sessionId, claudeRoot(profile));
     },
   });
-  codexNoDaemon();
   // MCP server 的環境變數過期時，改從這個固定位置讀目前的連線資訊
   const endpoint = path.join(BRIDGE_DIR(), 'endpoint.json');
   bridge.start().then(() => {

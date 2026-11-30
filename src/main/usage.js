@@ -109,4 +109,4 @@ async function fetchUsage(configDir, isDefault, { force = false } = {}) {
   return value;
 }
 
-module.exports = { fetchUsage, normalizeUsage, getOAuth };
+module.exports = { fetchUsage, normalizeUsage };

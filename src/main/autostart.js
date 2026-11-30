@@ -72,4 +72,4 @@ function setAutostart(enabled, { app, electron, root, platform = process.platfor
   fs.writeFileSync(file, platform === 'darwin' ? macPlist(electron, root) : linuxDesktop(electron, root));
 }
 
-module.exports = { setAutostart, macPlist, linuxDesktop, filePath, LABEL };
+module.exports = { setAutostart, filePath };

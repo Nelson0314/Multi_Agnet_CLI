@@ -13,13 +13,25 @@ function claudeCurrentTitle(file) {
   return null;
 }
 
+// 追加一行 JSON；只讀最後一個位元組判斷要不要先補換行（transcript 可達數百 MB，不整檔讀）
+function appendLine(file, obj) {
+  const size = fs.existsSync(file) ? fs.statSync(file).size : 0;
+  let nl = '';
+  if (size) {
+    const fd = fs.openSync(file, 'r');
+    const last = Buffer.alloc(1);
+    fs.readSync(fd, last, 0, 1, size - 1);
+    fs.closeSync(fd);
+    if (last[0] !== 0x0a) nl = '\n';
+  }
+  fs.appendFileSync(file, `${nl}${JSON.stringify(obj)}\n`);
+}
+
 /** @returns {boolean} 是否已寫入（false 代表 transcript 還沒建立，稍後再試） */
 function setClaudeTitle(file, sessionId, name) {
   if (!file || !fs.existsSync(file)) return false;
   if (claudeCurrentTitle(file) === name) return true;
-  const cur = fs.readFileSync(file, 'utf8');
-  const nl = cur.length && !cur.endsWith('\n') ? '\n' : '';
-  fs.appendFileSync(file, `${nl}${JSON.stringify({ type: 'custom-title', customTitle: name, sessionId })}\n`);
+  appendLine(file, { type: 'custom-title', customTitle: name, sessionId });
   return true;
 }
 
@@ -55,11 +67,8 @@ function readCodexNames(codexHome) {
 function setCodexTitle(codexHome, sessionId, name) {
   if (readCodexNames(codexHome).get(sessionId) === name) return true;
   fs.mkdirSync(codexHome, { recursive: true });
-  const file = codexIndexFile(codexHome);
-  const cur = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  const nl = cur.length && !cur.endsWith('\n') ? '\n' : '';
-  fs.appendFileSync(file, `${nl}${JSON.stringify({ id: sessionId, thread_name: name, updated_at: new Date().toISOString() })}\n`);
+  appendLine(codexIndexFile(codexHome), { id: sessionId, thread_name: name, updated_at: new Date().toISOString() });
   return true;
 }
 
-module.exports = { setClaudeTitle, claudeCurrentTitle, setCodexTitle, readCodexNames, codexIndexFile };
+module.exports = { setClaudeTitle, setCodexTitle, readCodexNames };

@@ -10,7 +10,7 @@ const on = (channel) => (cb) => {
 contextBridge.exposeInMainWorld('api', {
   init: () => ipcRenderer.invoke('app:init'),
   listProjects: () => ipcRenderer.invoke('projects:list'),
-  pickProject: () => ipcRenderer.invoke('projects:pick'),
+  pickProject: (defaultPath) => ipcRenderer.invoke('projects:pick', defaultPath),
   openProject: (cwd) => ipcRenderer.invoke('projects:open', cwd),
   listSessions: (cwd) => ipcRenderer.invoke('sessions:list', cwd),
   spawnPane: (opts) => ipcRenderer.invoke('pane:spawn', opts),

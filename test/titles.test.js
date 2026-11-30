@@ -20,6 +20,12 @@ test('Claude：transcript 還沒建立時回傳 false；建立後寫入 custom-t
   assert.strictEqual(lines.length, 2);
   assert.deepStrictEqual(JSON.parse(lines[1]), { type: 'custom-title', customTitle: 'API 重構', sessionId: 'sid' });
   assert.strictEqual(cs.listSessions(cwd, root)[0].title, 'API 重構');
+  // 檔尾沒有換行時先補一個，才不會黏在最後一行上
+  fs.appendFileSync(file, JSON.stringify(user('no newline', { cwd })));
+  titles.setClaudeTitle(file, 'sid', '新名字');
+  const all = fs.readFileSync(file, 'utf8').trim().split('\n');
+  assert.strictEqual(JSON.parse(all[2]).message.content, 'no newline');
+  assert.deepStrictEqual(JSON.parse(all[3]), { type: 'custom-title', customTitle: '新名字', sessionId: 'sid' });
 });
 
 test('Codex：寫入 session_index.jsonl，最新一筆優先，列表顯示名稱', () => {

@@ -1,6 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
 const path = require('path');
 const { tmpdir, writeJsonl, user, assistant } = require('./helpers');
 const cs = require('../src/main/claudeSessions');
@@ -44,7 +45,6 @@ test('listSessions：標題優先序、過濾 slash command、忽略 sidechain',
   assert.strictEqual(s1.title, 'API 重構');
   assert.strictEqual(s1.firstPrompt, '幫我重構 API 層');
   assert.strictEqual(s1.lastPrompt, '再加上測試');
-  assert.strictEqual(s1.messageCount, 2);
   assert.strictEqual(s1.context.tokens, 50002);
   assert.strictEqual(s1.context.window, 200000);
   assert.strictEqual(s2.title, '我的名字');
@@ -86,4 +86,37 @@ test('listSessions 比照 claude -r：包含子資料夾、claude -w worktree、
   assert.strictEqual(list.find((s) => s.id === 'cmd').title, '/review');
   assert.strictEqual(list.find((s) => s.id === 'sub').cwd, `${cwd}/src`);
   assert.ok(cs.sessionFile(cwd, 'sub', root).endsWith(path.join(cs.encodeProjectPath(`${cwd}/src`), 'sub.jsonl')));
+});
+
+// 數百 MB 的 transcript 整檔解析會卡住主程式：只讀頭尾，標題、最後一句、context 仍取自檔尾
+test('listSessions 只讀大檔的頭尾', () => {
+  const root = path.join(tmpdir(), 'projects');
+  const cwd = '/home/me/big';
+  const base = { cwd, sessionId: 'big' };
+  const filler = 'x'.repeat(100 * 1024);
+  writeJsonl(path.join(root, cs.encodeProjectPath(cwd), 'big.jsonl'), [
+    { type: 'custom-title', customTitle: '舊名字', sessionId: 'big' },
+    user('第一句', base),
+    ...Array.from({ length: 20 }, () => assistant(filler, { input_tokens: 999 }, base)),
+    ...Array.from({ length: 20 }, () => user(filler, base)),
+    user('最後一句', base),
+    assistant('好', { input_tokens: 1234 }, base),
+    { type: 'custom-title', customTitle: '新名字', sessionId: 'big' },
+  ]);
+  const readFileSync = fs.readFileSync;
+  fs.readFileSync = (f, ...rest) => {
+    assert.ok(!String(f).endsWith('.jsonl'), `整檔讀取 ${f}`);
+    return readFileSync(f, ...rest);
+  };
+  let s;
+  try {
+    [s] = cs.listSessions(cwd, root);
+  } finally {
+    fs.readFileSync = readFileSync;
+  }
+  assert.strictEqual(s.title, '新名字');
+  assert.strictEqual(s.firstPrompt, '第一句');
+  assert.strictEqual(s.lastPrompt, '最後一句');
+  assert.strictEqual(s.context.tokens, 1234);
+  assert.strictEqual(cs.getContext(cwd, 'big', root).tokens, 1234);
 });
